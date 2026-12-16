@@ -111,7 +111,12 @@
     background: var(--accent); color: var(--on-accent);
   }
   .state svg { width: 16px; height: 16px; }
-  .state .stop, .pad.playing .state .play { display: none; }
+  .state .stop, .state .add, .pad.playing .state .play, .pad.empty .state .play { display: none; }
+  .pad.empty .state .add { display: block; }
+  .pad.empty { border-style: dashed; border-color: var(--text-2); }
+  /* Scheda larga: occupa tutta la riga, disegno a sinistra e testo a destra. */
+  .pad.wide { grid-column: 1 / -1; flex-direction: row; justify-content: flex-start; gap: 16px; padding: 12px 56px 12px 20px; text-align: left; }
+  .pad.wide .art { height: min(96px, 80%); }
   .pad.playing .state .stop { display: block; }
   .bar {
     position: absolute; left: 0; bottom: 0; width: 100%; height: 5px;
@@ -127,6 +132,7 @@
     .pad { flex-direction: row; gap: 12px; text-align: left; padding: 8px 16px; }
     .art { height: min(72px, 80%); }
     .info p { display: none; }
+    .pad.wide { grid-column: auto; padding: 8px 16px; gap: 12px; }
   }
   @media (prefers-reduced-motion: reduce) {
     * { animation: none !important; transition: none !important; }
@@ -256,7 +262,24 @@
       </span>
       <span class="bar"></span>
     </button>
+    <button class="pad wide" type="button" data-custom="libidine" style="--tone: #4D8FD1">
+      <span class="art">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <g stroke="#14181D" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+            <g transform="rotate(-8 32 32)"><circle cx="32" cy="32" r="24" fill="#F6C343"/><path d="M17 22C19 15 26 12 31 13" fill="none" stroke="#FBE08A" stroke-width="3.500"/><path d="M9 25H55" fill="none"/><path d="M13 25H30V30C30 35 27 37 22 37C17 37 13 35 13 30Z" fill="#14181D"/><path d="M34 25H51V30C51 35 47 37 42 37C37 37 34 35 34 30Z" fill="#14181D"/><path d="M17 28.500L21 28.500M38 28.500L42 28.500" fill="none" stroke="#FFFFFF" stroke-width="2"/><path d="M22 44C27 50 39 49 44 41" fill="none"/></g>
+          </g>
+        </svg>
+      </span>
+      <span class="info"><h2>Libidine</h2><p class="muted" data-empty="Tocca per caricare la battuta dal telefono" data-ready="Doppia libidine, coi fiocchi">Tocca per caricare la battuta dal telefono</p></span>
+      <span class="state" aria-hidden="true">
+        <svg class="add" viewBox="0 0 24 24"><path d="M12 5V19M5 12H19" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+        <svg class="play" viewBox="0 0 24 24"><path d="M8 5.500V18.500L19 12Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        <svg class="stop" viewBox="0 0 24 24"><rect x="6.500" y="6.500" width="11" height="11" rx="2" fill="currentColor"/></svg>
+      </span>
+      <span class="bar"></span>
+    </button>
   </main>
+  <input type="file" id="scegli" accept="audio/*" hidden>
   <p class="error" id="stato" role="alert"></p>
 </div>
 <script>
@@ -264,17 +287,51 @@
   const AC = window.AudioContext || window.webkitAudioContext;
   const ctx = new AC({ latencyHint: 'interactive' });
   const stato = document.getElementById('stato');
+  const scegli = document.getElementById('scegli');
+  const decode = (data) => new Promise((ok, ko) => ctx.decodeAudioData(data, ok, ko));
+
+  // I suoni caricati dall'utente restano solo sul suo telefono (IndexedDB).
+  const db = new Promise((ok, ko) => {
+    const req = indexedDB.open('miliboard', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('suoni');
+    req.onsuccess = () => ok(req.result);
+    req.onerror = () => ko(req.error);
+  });
+  const store = (mode, fn) => db.then((d) => new Promise((ok, ko) => {
+    const req = fn(d.transaction('suoni', mode).objectStore('suoni'));
+    req.onsuccess = () => ok(req.result);
+    req.onerror = () => ko(req.error);
+  }));
 
   document.querySelectorAll('button.pad').forEach((btn) => {
     const bar = btn.querySelector('.bar');
+    const custom = btn.dataset.custom; // scheda senza suono incluso: lo carica l'utente
+    const hint = btn.querySelector('.info p');
     btn.setAttribute('aria-pressed', 'false');
-    // Scarica e decodifica subito, così il tocco parte senza ritardo
-    const buffer = fetch(btn.dataset.src)
-      .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-      .then((data) => new Promise((ok, ko) => ctx.decodeAudioData(data, ok, ko)));
-    buffer.catch(() => { stato.textContent = 'Impossibile caricare ' + btn.dataset.src; });
 
+    let buffer = null;  // Promise<AudioBuffer> oppure null se la scheda è vuota
     let current = null; // { source, gain }
+
+    function setBuffer(promise) {
+      buffer = promise;
+      if (custom) {
+        btn.classList.toggle('empty', !promise);
+        hint.textContent = promise ? hint.dataset.ready : hint.dataset.empty;
+      }
+    }
+
+    if (custom) {
+      setBuffer(null);
+      store('readonly', (s) => s.get(custom))
+        .then((data) => { if (data) setBuffer(decode(data.slice(0))); })
+        .catch(() => {});
+    } else {
+      // Scarica e decodifica subito, così il tocco parte senza ritardo
+      setBuffer(fetch(btn.dataset.src)
+        .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+        .then(decode));
+      buffer.catch(() => { stato.textContent = 'Impossibile caricare ' + btn.dataset.src; });
+    }
 
     function reset() {
       btn.classList.remove('playing');
@@ -312,10 +369,49 @@
       bar.style.transform = 'scaleX(1)';
     }
 
-    const toggle = () => { if (current) stop(); else play(); };
-    btn.addEventListener('pointerdown', (e) => { e.preventDefault(); toggle(); });
-    // Tastiera / accessibilità (il click da tocco è già gestito da pointerdown)
-    btn.addEventListener('click', (e) => { if (e.detail === 0) toggle(); });
+    // Apre la scelta del file audio e lo salva per questa scheda
+    function pick() {
+      scegli.value = '';
+      scegli.onchange = async () => {
+        const file = scegli.files[0];
+        if (!file) return;
+        try {
+          const data = await file.arrayBuffer();
+          const decoded = await decode(data.slice(0));
+          await store('readwrite', (s) => s.put(data, custom));
+          stato.textContent = '';
+          setBuffer(Promise.resolve(decoded));
+          play();
+        } catch {
+          stato.textContent = 'Non riesco a leggere questo file audio';
+        }
+      };
+      scegli.click();
+    }
+
+    const toggle = () => { if (current) stop(); else if (buffer) play(); };
+    let held = false, timer = 0;
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      toggle();
+      // Tenendo premuta una scheda personale si può cambiare il suo suono
+      held = false;
+      if (custom && buffer) timer = setTimeout(() => { held = true; if (current) stop(); btn.classList.add('empty'); }, 600);
+    });
+    const release = () => clearTimeout(timer);
+    btn.addEventListener('pointerleave', () => { release(); if (held) { held = false; btn.classList.remove('empty'); } });
+    btn.addEventListener('pointercancel', () => { release(); if (held) { held = false; btn.classList.remove('empty'); } });
+    // Dopo una pressione lunga il browser non manda il click: si parte dal rilascio del dito
+    btn.addEventListener('pointerup', () => {
+      release();
+      if (held) { held = false; btn.classList.remove('empty'); pick(); }
+    });
+    btn.addEventListener('click', (e) => {
+      // La scelta del file deve partire dal click: il solo tocco non basta al browser
+      if (custom && !buffer) { pick(); return; }
+      // Tastiera / accessibilità (il click da tocco è già gestito da pointerdown)
+      if (e.detail === 0) toggle();
+    });
     btn.addEventListener('contextmenu', (e) => e.preventDefault());
   });
 
