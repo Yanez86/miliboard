@@ -8,9 +8,10 @@ Soundboard PWA per telefono: quattro risate da sit-com, applausi e "Uooo".
 
 ## Suoni
 
-I file in `sounds/` sono generati per sintesi da `tools/genera_suoni.py`
-(richiede `numpy`, `scipy`, `ffmpeg`). Per usare registrazioni vere basta
-sostituire gli mp3 mantenendo gli stessi nomi.
+I file in `sounds/` sono registrazioni vere di pubblico, tutte in pubblico dominio (CC0):
+l'elenco delle fonti è in `sounds/FONTI.md`. `tools/prepara_suoni.py` (richiede `ffmpeg`)
+le riscarica, le taglia e le porta allo stesso volume. Per cambiare un suono basta
+sostituire l'mp3 mantenendo lo stesso nome.
 
 Dopo ogni modifica a file o suoni, aumenta `CACHE` in `sw.js`
 (`miliboard-v1` → `v2`…) così i telefoni scaricano la versione nuova.
