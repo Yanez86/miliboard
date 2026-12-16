@@ -2,68 +2,240 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Miliboard</title>
 <meta name="description" content="Soundboard da sit-com: risate, applausi e uooo.">
-<meta name="theme-color" content="#1b1430">
+<meta name="theme-color" content="#F3F5F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1114" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/logo.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Miliboard">
 <style>
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { height: 100%; margin: 0; }
+  /* Stessi token grafici di Mealler: tema chiaro e scuro, accento verde acqua. */
+  :root {
+    color-scheme: light;
+    --bg: #f3f5f7;
+    --surface: #ffffff;
+    --surface-2: #e3e8ed;
+    --border: #dce1e6;
+    --text: #14181d;
+    --text-2: #4a5361;
+    --accent: #0f766e;
+    --on-accent: #ffffff;
+    --accent-soft: #e0f2ef;
+    --accent-ink: #0b5c55;
+    --danger: #b42318;
+    --radius: 20px;
+    --tint: 16%;
+    --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --status-clear: calc(env(safe-area-inset-top) + min(30px, env(safe-area-inset-top)));
+  }
+  @supports (-webkit-touch-callout: none) {
+    @media (display-mode: standalone) {
+      :root { --status-clear: max(36px, calc(env(safe-area-inset-top) + min(30px, env(safe-area-inset-top)))); }
+    }
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #0e1114;
+      --surface: #181c21;
+      --surface-2: #2a3038;
+      --border: #2c333b;
+      --text: #eceff3;
+      --text-2: #a9b1bc;
+      --accent: #2dd4bf;
+      --on-accent: #042f2b;
+      --accent-soft: #143a35;
+      --accent-ink: #8bebdd;
+      --danger: #f97066;
+      --tint: 26%;
+    }
+  }
+
+  *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; height: 100%; }
   body {
-    display: flex; flex-direction: column;
-    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
-             max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
-    background: radial-gradient(120% 80% at 50% 0%, #3a2463 0%, #1b1430 60%);
-    color: #fff;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    margin: 0; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: var(--font); font-size: 16px; line-height: 1.4;
     overscroll-behavior: none; user-select: none; -webkit-user-select: none;
     touch-action: manipulation;
   }
-  h1 {
-    margin: 4px 0 14px; text-align: center;
-    font-size: 1.15rem; letter-spacing: .3em; text-transform: uppercase;
-    color: #ffd35c; text-shadow: 0 0 14px rgba(255, 211, 92, .45);
+  h1, h2, p { margin: 0; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .page {
+    max-width: 560px; height: 100%; margin: 0 auto;
+    display: flex; flex-direction: column;
+    padding: 0 max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   }
-  main { flex: 1; display: grid; gap: 14px; grid-auto-rows: 1fr; min-height: 0; }
-  @media (orientation: landscape) { main { grid-template-columns: repeat(3, 1fr); } }
-  button.pad {
+  .topbar { display: flex; align-items: center; gap: 4px; padding: max(16px, var(--status-clear)) 0 12px; }
+  .home { flex: none; width: 48px; height: 48px; margin-left: -4px; display: flex; align-items: center; justify-content: center; }
+  .titles { flex: 1; min-width: 0; padding-left: 4px; }
+  .titles h1 { font-size: 26px; line-height: 32px; font-weight: 700; }
+  .titles p { font-size: 15px; line-height: 20px; }
+  .muted { color: var(--text-2); }
+
+  main { flex: 1; min-height: 0; display: grid; gap: 16px; grid-auto-rows: 1fr; }
+
+  .pad {
     position: relative; overflow: hidden;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-    border: 0; border-radius: 26px; cursor: pointer;
-    color: #fff; font: inherit; font-weight: 800; font-size: clamp(1.4rem, 6vmin, 2.4rem);
-    background: linear-gradient(160deg, var(--c1), var(--c2));
-    box-shadow: 0 8px 0 var(--c3), 0 14px 24px rgba(0, 0, 0, .45);
-    transition: transform .06s, box-shadow .06s, filter .2s;
+    display: flex; align-items: center; gap: 16px;
+    padding: 16px 20px; min-height: 96px;
+    background: var(--surface); color: var(--text);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    font: inherit; text-align: left; cursor: pointer;
+    transition: transform 120ms, background-color 200ms, border-color 200ms;
   }
-  button.pad .emoji { font-size: clamp(2.6rem, 13vmin, 5rem); line-height: 1; }
-  button.pad:active, button.pad.down { transform: translateY(6px); box-shadow: 0 2px 0 var(--c3), 0 4px 10px rgba(0, 0, 0, .45); }
-  button.pad.playing { filter: brightness(1.15) saturate(1.2); }
-  button.pad .bar {
-    position: absolute; left: 0; bottom: 0; height: 7px; width: 100%;
-    background: rgba(255, 255, 255, .85); transform-origin: left; transform: scaleX(0);
+  .pad:active { transform: scale(0.98); }
+  .pad.playing { background: var(--accent-soft); border-color: var(--accent); }
+  .art {
+    flex: none; width: clamp(72px, 22vmin, 112px); aspect-ratio: 1;
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    background: color-mix(in srgb, var(--tone) var(--tint), transparent);
   }
-  button.pad:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-  #risate   { --c1: #ffb238; --c2: #f2711c; --c3: #a9470a; }
-  #applausi { --c1: #ff6f91; --c2: #d62f6b; --c3: #8f1846; }
-  #uooo     { --c1: #6ec3ff; --c2: #5a5bea; --c3: #3334a3; }
-  footer { margin-top: 16px; text-align: center; font-size: .8rem; opacity: .55; min-height: 1.2em; }
+  .art svg { width: 68%; height: 68%; }
+  .pad.playing .art svg { animation: bop 520ms ease-in-out infinite alternate; }
+  @keyframes bop { from { transform: scale(1) rotate(-3deg); } to { transform: scale(1.1) rotate(3deg); } }
+  .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .info h2 { font-size: 22px; line-height: 28px; font-weight: 700; }
+  .info p { font-size: 15px; }
+  .state {
+    flex: none; width: 48px; height: 48px; border-radius: 24px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--accent); color: var(--on-accent);
+  }
+  .state svg { width: 22px; height: 22px; }
+  .state .stop, .pad.playing .state .play { display: none; }
+  .pad.playing .state .stop { display: block; }
+  .bar {
+    position: absolute; left: 0; bottom: 0; width: 100%; height: 5px;
+    background: var(--accent); transform-origin: left; transform: scaleX(0);
+  }
+  .error { color: var(--danger); font-size: 15px; font-weight: 500; text-align: center; padding-top: 12px; }
+  .error:empty { display: none; }
+
+  /* Telefono in orizzontale: le tre schede affiancate, disegno sopra e testo sotto. */
+  @media (orientation: landscape) and (max-height: 520px) {
+    .page { max-width: none; }
+    main { grid-template-columns: repeat(3, 1fr); }
+    .pad { flex-direction: column; justify-content: center; text-align: center; gap: 8px; }
+    .info { flex: none; }
+    .state { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
 </style>
 </head>
 <body>
-<h1>Miliboard</h1>
-<main>
-  <button class="pad" id="risate" data-src="sounds/risate.mp3"><span class="emoji">😂</span>Risate<span class="bar"></span></button>
-  <button class="pad" id="applausi" data-src="sounds/applausi.mp3"><span class="emoji">👏</span>Applausi<span class="bar"></span></button>
-  <button class="pad" id="uooo" data-src="sounds/uooo.mp3"><span class="emoji">🥰</span>Uooo<span class="bar"></span></button>
-</main>
-<footer id="stato">Tocca di nuovo un bottone per fermarlo</footer>
+<div class="page">
+  <header class="topbar">
+    <span class="home">
+      <svg width="40" height="40" viewBox="0 0 120 120" aria-hidden="true">
+      <g transform="rotate(-12 50 54)">
+        <rect x="14" y="20" width="72" height="72" rx="12" fill="#FFFFFF"/>
+        <path d="M14 32a12 12 0 0 1 12-12h48a12 12 0 0 1 12 12v8H14z" fill="#0F766E"/>
+        <rect x="23" y="49" width="15" height="15" rx="4" fill="#0F766E"/>
+        <rect x="42.500" y="49" width="15" height="15" rx="4" fill="#CDE8E3"/>
+        <rect x="62" y="49" width="15" height="15" rx="4" fill="#CDE8E3"/>
+        <rect x="23" y="69" width="15" height="15" rx="4" fill="#CDE8E3"/>
+        <rect x="42.500" y="69" width="15" height="15" rx="4" fill="#CDE8E3"/>
+        <line x1="14" y1="40" x2="86" y2="40" stroke="#14181D" stroke-width="4"/>
+        <rect x="14" y="20" width="72" height="72" rx="12" fill="none" stroke="#14181D" stroke-width="4"/>
+      </g>
+      <g transform="translate(76 84) rotate(-14)" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M-24 -9H-11L6 -23V23L-11 9H-24Z" fill="#14181D" stroke="#14181D" stroke-width="9"/>
+        <path d="M-24 -9H-11L6 -23V23L-11 9H-24Z" fill="#E07A2E" stroke="#14181D" stroke-width="4"/>
+        <path d="M-11 -9V9" stroke="#14181D" stroke-width="4"/>
+        <path d="M-19 -4H-15" stroke="#F5A65B" stroke-width="3"/>
+        <path d="M17 -10C22 -4 22 4 17 10" fill="none" stroke="currentColor" stroke-width="5"/>
+        <path d="M26 -18C35 -7 35 7 26 18" fill="none" stroke="currentColor" stroke-width="5"/>
+      </g>
+      </svg>
+    </span>
+    <div class="titles">
+      <h1>Miliboard</h1>
+      <p class="muted">Il pubblico in studio, in tasca</p>
+    </div>
+  </header>
+
+  <main>
+    <button class="pad" type="button" data-src="sounds/risate.mp3" style="--tone: #F6C343">
+      <span class="art">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <g transform="rotate(-8 32 32)" stroke="#14181D" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+            <circle cx="32" cy="32" r="24" fill="#F6C343"/>
+            <path d="M17 22C19 15 26 12 31 13" fill="none" stroke="#FBE08A" stroke-width="3.500"/>
+            <path d="M18 28C20 24 25 24 27 28M37 28C39 24 44 24 46 28" fill="none"/>
+            <path d="M18 35H46C46 44 40 50 32 50C24 50 18 44 18 35Z" fill="#14181D"/>
+            <path d="M21 35H43V39H21Z" fill="#FFFFFF" stroke-width="2"/>
+            <path d="M26 47C28 43.500 36 43.500 38 47C36 49 28 49 26 47Z" fill="#E04F3F" stroke="none"/>
+            <path d="M11 30C8 34 6 37 6 40A4.500 4.500 0 0 0 15 40C15 37 13 34 11 30Z" fill="#4D8FD1"/>
+            <path d="M53 30C50 34 49 37 49 40A4.500 4.500 0 0 0 58 40C58 37 56 34 53 30Z" fill="#4D8FD1"/>
+          </g>
+        </svg>
+      </span>
+      <span class="info"><h2>Risate</h2><p class="muted">Il pubblico ride di gusto</p></span>
+      <span class="state" aria-hidden="true">
+        <svg class="play" viewBox="0 0 24 24"><path d="M8 5.500V18.500L19 12Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        <svg class="stop" viewBox="0 0 24 24"><rect x="6.500" y="6.500" width="11" height="11" rx="2" fill="currentColor"/></svg>
+      </span>
+      <span class="bar"></span>
+    </button>
+
+    <button class="pad" type="button" data-src="sounds/applausi.mp3" style="--tone: #E07A2E">
+      <span class="art">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <g stroke="#14181D" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M32 4V10M18 8L21 13M46 8L43 13" fill="none"/>
+            <g transform="rotate(-24 22 38)">
+              <path d="M14 22C14 18 20 18 20 22V34L24 31C27 29 30 32 28 35L26 40V48C26 54 22 58 17 58C12 58 9 54 9 48V27C9 23 14 23 14 27Z" fill="#E07A2E"/>
+              <path d="M13 44V50" fill="none" stroke="#F5A65B"/>
+            </g>
+            <g transform="translate(64 0) scale(-1 1) rotate(-24 22 38)">
+              <path d="M14 22C14 18 20 18 20 22V34L24 31C27 29 30 32 28 35L26 40V48C26 54 22 58 17 58C12 58 9 54 9 48V27C9 23 14 23 14 27Z" fill="#F5A65B"/>
+              <path d="M13 44V50" fill="none" stroke="#FFF4E0"/>
+            </g>
+          </g>
+        </svg>
+      </span>
+      <span class="info"><h2>Applausi</h2><p class="muted">Applauso a scena aperta</p></span>
+      <span class="state" aria-hidden="true">
+        <svg class="play" viewBox="0 0 24 24"><path d="M8 5.500V18.500L19 12Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        <svg class="stop" viewBox="0 0 24 24"><rect x="6.500" y="6.500" width="11" height="11" rx="2" fill="currentColor"/></svg>
+      </span>
+      <span class="bar"></span>
+    </button>
+
+    <button class="pad" type="button" data-src="sounds/uooo.mp3" style="--tone: #E04F3F">
+      <span class="art">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <g stroke="#14181D" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+            <g transform="rotate(-10 28 36)">
+              <path d="M28 56C14 46 6 38 6 27C6 19 12 14 18 14C22 14 26 16 28 20C30 16 34 14 38 14C44 14 50 19 50 27C50 38 42 46 28 56Z" fill="#E04F3F"/>
+              <path d="M13 26C13 22 16 20 19 20" fill="none" stroke="#F4A096" stroke-width="3.500"/>
+            </g>
+            <g transform="translate(47 15) rotate(16) scale(0.340)">
+              <path d="M0 26C-14 16 -22 8 -22 -3C-22 -11 -16 -16 -10 -16C-6 -16 -2 -14 0 -10C2 -14 6 -16 10 -16C16 -16 22 -11 22 -3C22 8 14 16 0 26Z" fill="#F6C343" stroke-width="8"/>
+            </g>
+          </g>
+        </svg>
+      </span>
+      <span class="info"><h2>Uooo</h2><p class="muted">Quando succede qualcosa di tenero</p></span>
+      <span class="state" aria-hidden="true">
+        <svg class="play" viewBox="0 0 24 24"><path d="M8 5.500V18.500L19 12Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        <svg class="stop" viewBox="0 0 24 24"><rect x="6.500" y="6.500" width="11" height="11" rx="2" fill="currentColor"/></svg>
+      </span>
+      <span class="bar"></span>
+    </button>
+  </main>
+  <p class="error" id="stato" role="alert"></p>
+</div>
 <script>
 (() => {
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -72,6 +244,7 @@
 
   document.querySelectorAll('button.pad').forEach((btn) => {
     const bar = btn.querySelector('.bar');
+    btn.setAttribute('aria-pressed', 'false');
     // Scarica e decodifica subito, così il tocco parte senza ritardo
     const buffer = fetch(btn.dataset.src)
       .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
@@ -80,8 +253,14 @@
 
     let current = null; // { source, gain }
 
+    function reset() {
+      btn.classList.remove('playing');
+      btn.setAttribute('aria-pressed', 'false');
+      bar.style.transition = 'none';
+      bar.style.transform = 'scaleX(0)';
+    }
+
     function stop() {
-      if (!current) return;
       const { source, gain } = current;
       current = null;
       const t = ctx.currentTime;
@@ -89,12 +268,6 @@
       gain.gain.linearRampToValueAtTime(0, t + 0.08);
       source.stop(t + 0.1);
       reset();
-    }
-
-    function reset() {
-      btn.classList.remove('playing');
-      bar.style.transition = 'none';
-      bar.style.transform = 'scaleX(0)';
     }
 
     async function play() {
@@ -108,6 +281,7 @@
       source.onended = () => { if (current === me) { current = null; reset(); } };
       source.start();
       btn.classList.add('playing');
+      btn.setAttribute('aria-pressed', 'true');
       bar.style.transition = 'none';
       bar.style.transform = 'scaleX(0)';
       bar.getBoundingClientRect(); // forza il reflow per far ripartire l'animazione
@@ -115,12 +289,10 @@
       bar.style.transform = 'scaleX(1)';
     }
 
-    btn.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      if (current) stop(); else play();
-    });
+    const toggle = () => { if (current) stop(); else play(); };
+    btn.addEventListener('pointerdown', (e) => { e.preventDefault(); toggle(); });
     // Tastiera / accessibilità (il click da tocco è già gestito da pointerdown)
-    btn.addEventListener('click', (e) => { if (e.detail === 0) { if (current) stop(); else play(); } });
+    btn.addEventListener('click', (e) => { if (e.detail === 0) toggle(); });
     btn.addEventListener('contextmenu', (e) => e.preventDefault());
   });
 
