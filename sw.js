@@ -1,5 +1,5 @@
 // Aumenta la versione a ogni modifica di file o suoni: forza l'aggiornamento della cache.
-const CACHE = 'miliboard-v2';
+const CACHE = 'miliboard-v3';
 const FILES = [
   './',
   'index.html',
@@ -10,6 +10,9 @@ const FILES = [
   'icons/icon-maskable-512.png',
   'icons/apple-touch-icon.png',
   'sounds/risate.mp3',
+  'sounds/risatina.mp3',
+  'sounds/risatona.mp3',
+  'sounds/risata-applausi.mp3',
   'sounds/applausi.mp3',
   'sounds/uooo.mp3',
 ];

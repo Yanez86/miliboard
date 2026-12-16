@@ -2,7 +2,8 @@
 """Genera i tre suoni della soundboard per sintesi (nessun campione esterno).
 
 Uso:  python3 tools/genera_suoni.py   (richiede numpy, scipy, ffmpeg)
-Scrive sounds/risate.mp3, sounds/applausi.mp3, sounds/uooo.mp3
+Senza argomenti rigenera tutti i file in sounds/; con dei nomi solo quelli
+(es. `risatina risatona`).
 """
 import subprocess
 import sys
@@ -67,15 +68,16 @@ def voce_casuale():
     return rng.uniform(190, 290), rng.uniform(1.08, 1.22)
 
 
-def risata_singola(n_tot, inizio):
+def risata_singola(n_tot, inizio, forza=(0.6, 1.0), tenuta=(0.5, 0.85), acuto=(1.25, 1.7)):
     f0_base, scala = voce_casuale()
-    f0_base *= rng.uniform(1.25, 1.7)  # ridendo la voce sale
+    f0_base *= rng.uniform(*acuto)  # ridendo la voce sale
     vocale = rng.choice(["a", "a", "e"])
     f0 = np.zeros(n_tot)
     amp = np.zeros(n_tot)
     aria = np.zeros(n_tot)
     t = inizio
-    forza = rng.uniform(0.6, 1.0)
+    tenuta_voce = tenuta
+    forza = rng.uniform(*forza)
     while t < n_tot / SR - 0.4 and forza > 0.12:
         ritmo = rng.uniform(4.3, 6.0)
         n_sill = rng.integers(3, 9)
@@ -94,23 +96,48 @@ def risata_singola(n_tot, inizio):
             aria[h0:i0] += np.hanning(i0 - h0) * forza * calo * 0.5 if i0 > h0 else 0
             t += 1 / ritmo * rng.uniform(0.9, 1.12)
         t += rng.uniform(0.25, 0.7)  # ripresa di fiato
-        forza *= rng.uniform(0.5, 0.85)
+        forza *= rng.uniform(*tenuta_voce)
     f0[f0 == 0] = f0_base
     voce = formanti(sorgente(f0, 0.1) * amp, vocale, scala)
     fiato = formanti(rng.standard_normal(n_tot) * aria, vocale, scala) * 0.5
     return voce + fiato
 
 
-def risate(durata=4.6, voci=70):
+def risate(durata=4.6, voci=70, piena=1.2, coda=1.5, sparpaglio=0.22, **voce):
+    """Risata del pubblico: `piena` secondi a tutto volume, poi cala con costante `coda`."""
     n = int(durata * SR)
     mix = np.zeros((n, 2))
     for _ in range(voci):
-        inizio = abs(rng.normal(0.05, 0.22))
-        v = risata_singola(n, inizio) * rng.uniform(0.4, 1.0)
+        inizio = abs(rng.normal(0.05, sparpaglio))
+        v = risata_singola(n, inizio, **voce) * rng.uniform(0.4, 1.0)
         mix += pan(v, rng.uniform(-0.85, 0.85))
     t = np.arange(n) / SR
-    mix *= (np.minimum(t / 0.15, 1) * np.exp(-np.maximum(t - 1.2, 0) / 1.5))[:, None]
+    mix *= (np.minimum(t / 0.15, 1) * np.exp(-np.maximum(t - piena, 0) / coda))[:, None]
     return riverbero(mix)
+
+
+def risatina():
+    """Poche persone che ridacchiano, breve."""
+    return risate(2.6, 16, piena=0.5, coda=0.6, sparpaglio=0.3,
+                  forza=(0.35, 0.7), tenuta=(0.3, 0.6), acuto=(1.1, 1.4))
+
+
+def risatona():
+    """Tutto lo studio che non riesce a smettere."""
+    return risate(8.0, 120, piena=3.2, coda=2.2, sparpaglio=0.35,
+                  forza=(0.75, 1.0), tenuta=(0.75, 0.97), acuto=(1.35, 1.85))
+
+
+def risata_applausi(durata=7.5):
+    """La risata che si trasforma in applauso."""
+    n = int(durata * SR)
+    mix = np.zeros((n, 2))
+    r = risate(5.0, 80, piena=1.6, coda=1.3)
+    mix[: len(r)] += r / np.max(np.abs(r))
+    ritardo = int(1.0 * SR)
+    a = applausi(durata - 1.0, 110, attacco=1.4)
+    mix[ritardo:] += 0.9 * a / np.max(np.abs(a))
+    return mix
 
 
 def uooo(durata=3.0, voci=60):
@@ -143,12 +170,12 @@ def uooo(durata=3.0, voci=60):
     return riverbero(mix, 0.6, 0.28)
 
 
-def applausi(durata=6.0, persone=110):
+def applausi(durata=6.0, persone=110, attacco=0.3):
     n = int(durata * SR)
     mix = np.zeros((n, 2))
     for _ in range(persone):
         ritmo = rng.uniform(3.2, 5.2)
-        t = abs(rng.normal(0.0, 0.25))
+        t = abs(rng.normal(0.0, 0.25 + max(attacco - 0.3, 0) / 2))
         fine = durata - abs(rng.normal(0.6, 0.9))
         imp = np.zeros(n)
         while t < min(fine, durata - 0.05):
@@ -158,7 +185,7 @@ def applausi(durata=6.0, persone=110):
         colpo = bandpass(rng.standard_normal(n) * env, rng.uniform(900, 2800), rng.uniform(1.2, 3))
         mix += pan(colpo * rng.uniform(0.3, 1.0), rng.uniform(-0.95, 0.95))
     t = np.arange(n) / SR
-    mix *= (np.minimum(t / 0.3, 1) ** 0.5 * np.minimum((durata - t) / 1.6, 1) ** 1.5)[:, None]
+    mix *= (np.minimum(t / attacco, 1) ** 0.5 * np.minimum((durata - t) / 1.6, 1) ** 1.5)[:, None]
     return riverbero(mix, 0.7, 0.3)
 
 
@@ -178,6 +205,7 @@ def salva(nome, st):
 
 
 if __name__ == "__main__":
-    scelti = sys.argv[1:] or ["risate", "applausi", "uooo"]
-    for nome in scelti:
-        salva(nome, {"risate": risate, "applausi": applausi, "uooo": uooo}[nome]())
+    suoni = {"risate": risate, "risatina": risatina, "risatona": risatona,
+             "risata-applausi": risata_applausi, "applausi": applausi, "uooo": uooo}
+    for nome in sys.argv[1:] or suoni:
+        salva(nome, suoni[nome]())

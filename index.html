@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Miliboard</title>
-<meta name="description" content="Soundboard da sit-com: risate, applausi e uooo.">
+<meta name="description" content="Soundboard da sit-com: risate di ogni tipo, applausi e uooo.">
 <meta name="theme-color" content="#F3F5F7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0E1114" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -80,36 +80,37 @@
   .titles p { font-size: 15px; line-height: 20px; }
   .muted { color: var(--text-2); }
 
-  main { flex: 1; min-height: 0; display: grid; gap: 16px; grid-auto-rows: 1fr; }
+  main { flex: 1; min-height: 0; display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; }
 
   .pad {
     position: relative; overflow: hidden;
-    display: flex; align-items: center; gap: 16px;
-    padding: 16px 20px; min-height: 96px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    padding: 16px 12px; min-height: 0;
     background: var(--surface); color: var(--text);
     border: 1px solid var(--border); border-radius: var(--radius);
-    font: inherit; text-align: left; cursor: pointer;
+    font: inherit; text-align: center; cursor: pointer;
     transition: transform 120ms, background-color 200ms, border-color 200ms;
   }
   .pad:active { transform: scale(0.98); }
   .pad.playing { background: var(--accent-soft); border-color: var(--accent); }
   .art {
-    flex: none; width: clamp(72px, 22vmin, 112px); aspect-ratio: 1;
+    flex: none; height: min(96px, 45%); aspect-ratio: 1;
     border-radius: 50%; display: flex; align-items: center; justify-content: center;
     background: color-mix(in srgb, var(--tone) var(--tint), transparent);
   }
   .art svg { width: 68%; height: 68%; }
   .pad.playing .art svg { animation: bop 520ms ease-in-out infinite alternate; }
   @keyframes bop { from { transform: scale(1) rotate(-3deg); } to { transform: scale(1.1) rotate(3deg); } }
-  .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  .info h2 { font-size: 22px; line-height: 28px; font-weight: 700; }
-  .info p { font-size: 15px; }
+  .info { min-width: 0; max-width: 100%; display: flex; flex-direction: column; gap: 2px; }
+  .info h2 { font-size: 18px; line-height: 24px; font-weight: 700; }
+  .info p { font-size: 14px; line-height: 18px; }
   .state {
-    flex: none; width: 48px; height: 48px; border-radius: 24px;
+    position: absolute; top: 10px; right: 10px;
+    width: 32px; height: 32px; border-radius: 16px;
     display: flex; align-items: center; justify-content: center;
     background: var(--accent); color: var(--on-accent);
   }
-  .state svg { width: 22px; height: 22px; }
+  .state svg { width: 16px; height: 16px; }
   .state .stop, .pad.playing .state .play { display: none; }
   .pad.playing .state .stop { display: block; }
   .bar {
@@ -119,13 +120,13 @@
   .error { color: var(--danger); font-size: 15px; font-weight: 500; text-align: center; padding-top: 12px; }
   .error:empty { display: none; }
 
-  /* Telefono in orizzontale: le tre schede affiancate, disegno sopra e testo sotto. */
+  /* Telefono in orizzontale: tre colonne e descrizioni nascoste per far stare tutto. */
   @media (orientation: landscape) and (max-height: 520px) {
     .page { max-width: none; }
-    main { grid-template-columns: repeat(3, 1fr); }
-    .pad { flex-direction: column; justify-content: center; text-align: center; gap: 8px; }
-    .info { flex: none; }
-    .state { display: none; }
+    main { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .pad { flex-direction: row; gap: 12px; text-align: left; padding: 8px 16px; }
+    .art { height: min(72px, 80%); }
+    .info p { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
     * { animation: none !important; transition: none !important; }
@@ -168,15 +169,8 @@
     <button class="pad" type="button" data-src="sounds/risate.mp3" style="--tone: #F6C343">
       <span class="art">
         <svg viewBox="0 0 64 64" aria-hidden="true">
-          <g transform="rotate(-8 32 32)" stroke="#14181D" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
-            <circle cx="32" cy="32" r="24" fill="#F6C343"/>
-            <path d="M17 22C19 15 26 12 31 13" fill="none" stroke="#FBE08A" stroke-width="3.500"/>
-            <path d="M18 28C20 24 25 24 27 28M37 28C39 24 44 24 46 28" fill="none"/>
-            <path d="M18 35H46C46 44 40 50 32 50C24 50 18 44 18 35Z" fill="#14181D"/>
-            <path d="M21 35H43V39H21Z" fill="#FFFFFF" stroke-width="2"/>
-            <path d="M26 47C28 43.500 36 43.500 38 47C36 49 28 49 26 47Z" fill="#E04F3F" stroke="none"/>
-            <path d="M11 30C8 34 6 37 6 40A4.500 4.500 0 0 0 15 40C15 37 13 34 11 30Z" fill="#4D8FD1"/>
-            <path d="M53 30C50 34 49 37 49 40A4.500 4.500 0 0 0 58 40C58 37 56 34 53 30Z" fill="#4D8FD1"/>
+          <g stroke="#14181D" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+            <g transform="rotate(-8 32 32)"><circle cx="32" cy="32" r="24" fill="#F6C343"/><path d="M17 22C19 15 26 12 31 13" fill="none" stroke="#FBE08A" stroke-width="3.500"/><path d="M18 28C20 24 25 24 27 28M37 28C39 24 44 24 46 28" fill="none"/><path d="M18 35H46C46 44 40 50 32 50C24 50 18 44 18 35Z" fill="#14181D"/><path d="M21 35H43V39H21Z" fill="#FFFFFF" stroke-width="2"/><path d="M26 47C28 43.500 36 43.500 38 47C36 49 28 49 26 47Z" fill="#E04F3F" stroke="none"/><path d="M11 30C8 34 6 37 6 40A4.500 4.500 0 0 0 15 40C15 37 13 34 11 30Z" fill="#4D8FD1"/><path d="M53 30C50 34 49 37 49 40A4.500 4.500 0 0 0 58 40C58 37 56 34 53 30Z" fill="#4D8FD1"/></g>
           </g>
         </svg>
       </span>
@@ -187,20 +181,56 @@
       </span>
       <span class="bar"></span>
     </button>
-
+    <button class="pad" type="button" data-src="sounds/risatina.mp3" style="--tone: #F6C343">
+      <span class="art">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <g stroke="#14181D" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+            <g transform="rotate(6 32 32)"><circle cx="32" cy="32" r="24" fill="#F6C343"/><path d="M17 22C19 15 26 12 31 13" fill="none" stroke="#FBE08A" stroke-width="3.500"/><path d="M18 28C20 24 25 24 27 28M37 28C39 24 44 24 46 28" fill="none"/><ellipse cx="17" cy="37" rx="4" ry="2.500" fill="#F5A65B" stroke="none"/><ellipse cx="47" cy="37" rx="4" ry="2.500" fill="#F5A65B" stroke="none"/><path d="M23 39C26 45 38 45 41 39" fill="none"/></g>
+          </g>
+        </svg>
+      </span>
+      <span class="info"><h2>Risatina</h2><p class="muted">Qualcuno ridacchia</p></span>
+      <span class="state" aria-hidden="true">
+        <svg class="play" viewBox="0 0 24 24"><path d="M8 5.500V18.500L19 12Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        <svg class="stop" viewBox="0 0 24 24"><rect x="6.500" y="6.500" width="11" height="11" rx="2" fill="currentColor"/></svg>
+      </span>
+      <span class="bar"></span>
+    </button>
+    <button class="pad" type="button" data-src="sounds/risatona.mp3" style="--tone: #F6C343">
+      <span class="art">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <g stroke="#14181D" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+            <g transform="rotate(-28 32 34)"><circle cx="32" cy="34" r="22" fill="#F6C343"/><path d="M18 25C20 19 26 16 31 17" fill="none" stroke="#FBE08A" stroke-width="3.500"/><path d="M19 27L27 30L19 33M45 27L37 30L45 33" fill="none"/><path d="M19 37H45C45 47 39 53 32 53C25 53 19 47 19 37Z" fill="#14181D"/><path d="M22 37H42V41H22Z" fill="#FFFFFF" stroke-width="2"/><path d="M26 50C28 46 36 46 38 50C36 52 28 52 26 50Z" fill="#E04F3F" stroke="none"/></g><path d="M8 20C5 23 3 26 3 28.500A4 4 0 0 0 11 28.500C11 26 10 23 8 20Z" fill="#4D8FD1"/><path d="M56 14C53 17 51 20 51 22.500A4 4 0 0 0 59 22.500C59 20 58 17 56 14Z" fill="#4D8FD1"/><path d="M30 3V8M41 5L39 9.500M19 6L21.500 10" fill="none"/>
+          </g>
+        </svg>
+      </span>
+      <span class="info"><h2>Risatona</h2><p class="muted">Lo studio non si tiene più</p></span>
+      <span class="state" aria-hidden="true">
+        <svg class="play" viewBox="0 0 24 24"><path d="M8 5.500V18.500L19 12Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        <svg class="stop" viewBox="0 0 24 24"><rect x="6.500" y="6.500" width="11" height="11" rx="2" fill="currentColor"/></svg>
+      </span>
+      <span class="bar"></span>
+    </button>
+    <button class="pad" type="button" data-src="sounds/risata-applausi.mp3" style="--tone: #E07A2E">
+      <span class="art">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <g stroke="#14181D" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+            <g transform="translate(6 0) scale(0.8) rotate(-8 32 32)"><circle cx="32" cy="32" r="24" fill="#F6C343"/><path d="M17 22C19 15 26 12 31 13" fill="none" stroke="#FBE08A" stroke-width="3.500"/><path d="M18 28C20 24 25 24 27 28M37 28C39 24 44 24 46 28" fill="none"/><path d="M18 35H46C46 44 40 50 32 50C24 50 18 44 18 35Z" fill="#14181D"/><path d="M21 35H43V39H21Z" fill="#FFFFFF" stroke-width="2"/><path d="M26 47C28 43.500 36 43.500 38 47C36 49 28 49 26 47Z" fill="#E04F3F" stroke="none"/></g><g transform="translate(-3 20) scale(0.62)"><g transform="rotate(-24 22 38)"><path d="M14 22C14 18 20 18 20 22V34L24 31C27 29 30 32 28 35L26 40V48C26 54 22 58 17 58C12 58 9 54 9 48V27C9 23 14 23 14 27Z" fill="#E07A2E" stroke-width="4.500"/></g><g transform="translate(64 0) scale(-1 1) rotate(-24 22 38)"><path d="M14 22C14 18 20 18 20 22V34L24 31C27 29 30 32 28 35L26 40V48C26 54 22 58 17 58C12 58 9 54 9 48V27C9 23 14 23 14 27Z" fill="#F5A65B" stroke-width="4.500"/></g></g><path d="M52 44L57 42M53 51H58M51 57L55 60" fill="none"/>
+          </g>
+        </svg>
+      </span>
+      <span class="info"><h2>Risata e applausi</h2><p class="muted">La battuta che fa centro</p></span>
+      <span class="state" aria-hidden="true">
+        <svg class="play" viewBox="0 0 24 24"><path d="M8 5.500V18.500L19 12Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        <svg class="stop" viewBox="0 0 24 24"><rect x="6.500" y="6.500" width="11" height="11" rx="2" fill="currentColor"/></svg>
+      </span>
+      <span class="bar"></span>
+    </button>
     <button class="pad" type="button" data-src="sounds/applausi.mp3" style="--tone: #E07A2E">
       <span class="art">
         <svg viewBox="0 0 64 64" aria-hidden="true">
           <g stroke="#14181D" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
-            <path d="M32 4V10M18 8L21 13M46 8L43 13" fill="none"/>
-            <g transform="rotate(-24 22 38)">
-              <path d="M14 22C14 18 20 18 20 22V34L24 31C27 29 30 32 28 35L26 40V48C26 54 22 58 17 58C12 58 9 54 9 48V27C9 23 14 23 14 27Z" fill="#E07A2E"/>
-              <path d="M13 44V50" fill="none" stroke="#F5A65B"/>
-            </g>
-            <g transform="translate(64 0) scale(-1 1) rotate(-24 22 38)">
-              <path d="M14 22C14 18 20 18 20 22V34L24 31C27 29 30 32 28 35L26 40V48C26 54 22 58 17 58C12 58 9 54 9 48V27C9 23 14 23 14 27Z" fill="#F5A65B"/>
-              <path d="M13 44V50" fill="none" stroke="#FFF4E0"/>
-            </g>
+            <path d="M32 4V10M18 8L21 13M46 8L43 13" fill="none"/><g transform="rotate(-24 22 38)"><path d="M14 22C14 18 20 18 20 22V34L24 31C27 29 30 32 28 35L26 40V48C26 54 22 58 17 58C12 58 9 54 9 48V27C9 23 14 23 14 27Z" fill="#E07A2E"/><path d="M13 44V50" fill="none" stroke="#F5A65B"/></g><g transform="translate(64 0) scale(-1 1) rotate(-24 22 38)"><path d="M14 22C14 18 20 18 20 22V34L24 31C27 29 30 32 28 35L26 40V48C26 54 22 58 17 58C12 58 9 54 9 48V27C9 23 14 23 14 27Z" fill="#F5A65B"/><path d="M13 44V50" fill="none" stroke="#FFF4E0"/></g>
           </g>
         </svg>
       </span>
@@ -211,18 +241,11 @@
       </span>
       <span class="bar"></span>
     </button>
-
     <button class="pad" type="button" data-src="sounds/uooo.mp3" style="--tone: #E04F3F">
       <span class="art">
         <svg viewBox="0 0 64 64" aria-hidden="true">
           <g stroke="#14181D" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
-            <g transform="rotate(-10 28 36)">
-              <path d="M28 56C14 46 6 38 6 27C6 19 12 14 18 14C22 14 26 16 28 20C30 16 34 14 38 14C44 14 50 19 50 27C50 38 42 46 28 56Z" fill="#E04F3F"/>
-              <path d="M13 26C13 22 16 20 19 20" fill="none" stroke="#F4A096" stroke-width="3.500"/>
-            </g>
-            <g transform="translate(47 15) rotate(16) scale(0.340)">
-              <path d="M0 26C-14 16 -22 8 -22 -3C-22 -11 -16 -16 -10 -16C-6 -16 -2 -14 0 -10C2 -14 6 -16 10 -16C16 -16 22 -11 22 -3C22 8 14 16 0 26Z" fill="#F6C343" stroke-width="8"/>
-            </g>
+            <g transform="rotate(-10 28 36)"><path d="M28 56C14 46 6 38 6 27C6 19 12 14 18 14C22 14 26 16 28 20C30 16 34 14 38 14C44 14 50 19 50 27C50 38 42 46 28 56Z" fill="#E04F3F"/><path d="M13 26C13 22 16 20 19 20" fill="none" stroke="#F4A096" stroke-width="3.500"/></g><g transform="translate(47 15) rotate(16) scale(0.340)"><path d="M0 26C-14 16 -22 8 -22 -3C-22 -11 -16 -16 -10 -16C-6 -16 -2 -14 0 -10C2 -14 6 -16 10 -16C16 -16 22 -11 22 -3C22 8 14 16 0 26Z" fill="#F6C343" stroke-width="8"/></g>
           </g>
         </svg>
       </span>

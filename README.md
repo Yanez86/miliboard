@@ -1,6 +1,6 @@
 # Miliboard
 
-Soundboard PWA per telefono: risate da sit-com, applausi e "Uooo".
+Soundboard PWA per telefono: quattro risate da sit-com, applausi e "Uooo".
 
 - Sito statico, nessuna build: basta servire la cartella via HTTPS (es. GitHub Pages).
 - Dopo la prima apertura funziona offline e si può installare ("Aggiungi a schermata Home").
