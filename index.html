@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Miliboard</title>
+<meta name="description" content="Soundboard da sit-com: risate, applausi e uooo.">
+<meta name="theme-color" content="#1b1430">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Miliboard">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; flex-direction: column;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+             max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    background: radial-gradient(120% 80% at 50% 0%, #3a2463 0%, #1b1430 60%);
+    color: #fff;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    overscroll-behavior: none; user-select: none; -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  h1 {
+    margin: 4px 0 14px; text-align: center;
+    font-size: 1.15rem; letter-spacing: .3em; text-transform: uppercase;
+    color: #ffd35c; text-shadow: 0 0 14px rgba(255, 211, 92, .45);
+  }
+  main { flex: 1; display: grid; gap: 14px; grid-auto-rows: 1fr; min-height: 0; }
+  @media (orientation: landscape) { main { grid-template-columns: repeat(3, 1fr); } }
+  button.pad {
+    position: relative; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    border: 0; border-radius: 26px; cursor: pointer;
+    color: #fff; font: inherit; font-weight: 800; font-size: clamp(1.4rem, 6vmin, 2.4rem);
+    background: linear-gradient(160deg, var(--c1), var(--c2));
+    box-shadow: 0 8px 0 var(--c3), 0 14px 24px rgba(0, 0, 0, .45);
+    transition: transform .06s, box-shadow .06s, filter .2s;
+  }
+  button.pad .emoji { font-size: clamp(2.6rem, 13vmin, 5rem); line-height: 1; }
+  button.pad:active, button.pad.down { transform: translateY(6px); box-shadow: 0 2px 0 var(--c3), 0 4px 10px rgba(0, 0, 0, .45); }
+  button.pad.playing { filter: brightness(1.15) saturate(1.2); }
+  button.pad .bar {
+    position: absolute; left: 0; bottom: 0; height: 7px; width: 100%;
+    background: rgba(255, 255, 255, .85); transform-origin: left; transform: scaleX(0);
+  }
+  button.pad:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  #risate   { --c1: #ffb238; --c2: #f2711c; --c3: #a9470a; }
+  #applausi { --c1: #ff6f91; --c2: #d62f6b; --c3: #8f1846; }
+  #uooo     { --c1: #6ec3ff; --c2: #5a5bea; --c3: #3334a3; }
+  footer { margin-top: 16px; text-align: center; font-size: .8rem; opacity: .55; min-height: 1.2em; }
+</style>
+</head>
+<body>
+<h1>Miliboard</h1>
+<main>
+  <button class="pad" id="risate" data-src="sounds/risate.mp3"><span class="emoji">😂</span>Risate<span class="bar"></span></button>
+  <button class="pad" id="applausi" data-src="sounds/applausi.mp3"><span class="emoji">👏</span>Applausi<span class="bar"></span></button>
+  <button class="pad" id="uooo" data-src="sounds/uooo.mp3"><span class="emoji">🥰</span>Uooo<span class="bar"></span></button>
+</main>
+<footer id="stato">Tocca di nuovo un bottone per fermarlo</footer>
+<script>
+(() => {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ctx = new AC({ latencyHint: 'interactive' });
+  const stato = document.getElementById('stato');
+
+  document.querySelectorAll('button.pad').forEach((btn) => {
+    const bar = btn.querySelector('.bar');
+    // Scarica e decodifica subito, così il tocco parte senza ritardo
+    const buffer = fetch(btn.dataset.src)
+      .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then((data) => new Promise((ok, ko) => ctx.decodeAudioData(data, ok, ko)));
+    buffer.catch(() => { stato.textContent = 'Impossibile caricare ' + btn.dataset.src; });
+
+    let current = null; // { source, gain }
+
+    function stop() {
+      if (!current) return;
+      const { source, gain } = current;
+      current = null;
+      const t = ctx.currentTime;
+      gain.gain.setValueAtTime(gain.gain.value, t);
+      gain.gain.linearRampToValueAtTime(0, t + 0.08);
+      source.stop(t + 0.1);
+      reset();
+    }
+
+    function reset() {
+      btn.classList.remove('playing');
+      bar.style.transition = 'none';
+      bar.style.transform = 'scaleX(0)';
+    }
+
+    async function play() {
+      if (ctx.state !== 'running') await ctx.resume();
+      const buf = await buffer;
+      const source = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      source.buffer = buf;
+      source.connect(gain).connect(ctx.destination);
+      const me = current = { source, gain };
+      source.onended = () => { if (current === me) { current = null; reset(); } };
+      source.start();
+      btn.classList.add('playing');
+      bar.style.transition = 'none';
+      bar.style.transform = 'scaleX(0)';
+      bar.getBoundingClientRect(); // forza il reflow per far ripartire l'animazione
+      bar.style.transition = `transform ${buf.duration}s linear`;
+      bar.style.transform = 'scaleX(1)';
+    }
+
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (current) stop(); else play();
+    });
+    // Tastiera / accessibilità (il click da tocco è già gestito da pointerdown)
+    btn.addEventListener('click', (e) => { if (e.detail === 0) { if (current) stop(); else play(); } });
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+  });
+
+  // Dopo una telefonata o un cambio app l'audio può restare sospeso
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && ctx.state !== 'running') ctx.resume().catch(() => {});
+  });
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
