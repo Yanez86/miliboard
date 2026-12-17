@@ -129,7 +129,13 @@
   .pad.on .kind { color: rgba(20, 24, 29, 0.72); }
 
   .foot { display: flex; align-items: center; gap: 12px; padding-top: 12px; }
-  .foot p { flex: 1; min-width: 0; font-size: 14px; }
+  /* Selettore a due posizioni: Giro (il tocco accende un loop) o Colpo (suona una volta) */
+  .seg { display: flex; padding: 3px; margin-right: auto; border-radius: 22px; background: var(--surface-2); }
+  .seg button {
+    min-height: 38px; padding: 0 18px; border: none; border-radius: 19px;
+    background: transparent; color: var(--text-2); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
   .btn {
     min-height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid var(--text-2);
     background: var(--surface); color: var(--text); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
@@ -139,9 +145,9 @@
   @media (orientation: landscape) and (max-height: 520px) {
     .page { max-width: none; }
     .topbar { padding-bottom: 6px; }
-    .titles p, .foot p { display: none; }
+    .titles p { display: none; }
     main { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-    .foot { padding-top: 8px; justify-content: flex-end; }
+    .foot { padding-top: 8px; }
   }
   @media (prefers-reduced-motion: reduce) {
     * { animation: none !important; transition: none !important; }
@@ -176,7 +182,7 @@
     </a>
     <div class="titles">
       <h1>Loop station</h1>
-      <p class="muted">Accendi i pulsanti e componi</p>
+      <p class="muted" id="hint">Accendi i pulsanti e componi</p>
     </div>
   </header>
 
@@ -209,7 +215,10 @@
   </main>
 
   <div class="foot">
-    <p class="muted">Ogni pulsante è un giro che resta a tempo con gli altri.</p>
+    <div class="seg" role="group" aria-label="Cosa fa un tocco">
+      <button type="button" id="mode-loop" aria-pressed="true">Giro</button>
+      <button type="button" id="mode-shot" aria-pressed="false">Colpo</button>
+    </div>
     <button class="btn" id="clear" type="button" disabled>Spegni tutto</button>
   </div>
 </div>
@@ -428,8 +437,30 @@ function createEngine(ctx) {
     },
   };
 
+  // Colpi singoli: i pulsanti a note avanzano di una nota a ogni tocco
+  const turn = {};
+  const next = (id, list) => { const i = turn[id] = ((turn[id] ?? -1) + 1) % list.length; return list[i]; };
+  const ACID_NOTES = ACID.filter((_, i) => ACID_GATE[i] === '1');
+  const TUNE = Object.values(MELODY).map((n) => n[0]);
+  const shots = {
+    kick: (t) => parts.kick(0, t),
+    clap: (t) => clap(t),
+    ohat: (t) => hat(t, 0.3, 0.22),
+    hats: (t) => hat(t, 0.2, 0.04),
+    perc: (t) => { const p = next('perc', ['r', 't', 'r', 'T']); if (p === 'r') rim(t, 0.35); else tom(t, p === 'T' ? 150 : 200, 0.5); },
+    bass: (t, step) => bass(t, next('bass', [33, 33, 33, 29]), step * 1.8, 0.34),
+    acid: (t, step) => acid(t, next('acid', ACID_NOTES), step * 1.5, true, 600),
+    stab: (t) => stab(t, next('stab', [AM, AM, F, AM])),
+    arp: (t) => pluck(t, next('arp', ARP[0])),
+    lead: (t, step) => lead(t, next('lead', TUNE), step * 3),
+    pad: (t, step) => carpet(t, next('pad', [[57, 60, 64, 67], [53, 57, 60, 64]]), step * 16),
+    riser: (t, step) => { riser(t, step * 8); crash(t + step * 8); },
+  };
+
   return {
     ids: Object.keys(parts),
+    // Suona una volta sola il pulsante `id`, subito
+    hit(id, t, step) { shots[id](t, step); },
     setTempo(step) { delay.delayTime.value = step * 3; },
     // Suona il sedicesimo `s` all'istante `t` per i pulsanti accesi; dice quali hanno suonato
     playStep(s, t, step, active) {
@@ -452,6 +483,7 @@ function createEngine(ctx) {
   const active = new Set();
   const shown = []; // passi già programmati, da mostrare a video quando suonano
   let bpm = 128, playing = false, step = 0, nextTime = 0, timer = 0;
+  let oneShot = false; // false: il tocco accende un giro; true: suona una volta sola
   const stepDur = () => 60 / bpm / 4;
 
   function schedule() {
@@ -467,11 +499,24 @@ function createEngine(ctx) {
     while (shown.length && shown[0].time <= ctx.currentTime) {
       const s = shown.shift();
       if (s.step % 4 === 0) beats.forEach((b, i) => b.classList.toggle('now', i === s.step / 4));
-      for (const id of s.hit) {
-        pads.get(id).animate([{ filter: 'brightness(1.45)', transform: 'scale(1.04)' }, { filter: 'none', transform: 'none' }], { duration: 150 });
-      }
+      for (const id of s.hit) flash(id);
     }
     requestAnimationFrame(draw);
+  }
+  function flash(id) {
+    pads.get(id).animate([{ filter: 'brightness(1.45)', transform: 'scale(1.04)' }, { filter: 'none', transform: 'none' }], { duration: 150 });
+  }
+  async function shot(id) {
+    if (ctx.state !== 'running') await ctx.resume();
+    engine.setTempo(stepDur());
+    engine.hit(id, ctx.currentTime + 0.005, stepDur());
+    flash(id);
+  }
+  function setMode(shots) {
+    oneShot = shots;
+    document.getElementById('mode-loop').setAttribute('aria-pressed', String(!shots));
+    document.getElementById('mode-shot').setAttribute('aria-pressed', String(shots));
+    document.getElementById('hint').textContent = shots ? 'Ogni tocco suona una volta sola' : 'Accendi i pulsanti e componi';
   }
   async function start() {
     if (playing) return;
@@ -508,11 +553,14 @@ function createEngine(ctx) {
     el.addEventListener('contextmenu', (e) => e.preventDefault());
   };
   pads.forEach((btn, id) => tap(btn, () => {
+    if (oneShot) { shot(id); return; } // i giri già accesi continuano sotto
     setPad(id, !active.has(id));
     if (active.size && !playing) start(); // il primo pulsante fa partire il tempo
   }));
   tap(playBtn, () => { if (playing) stop(); else start(); });
   tap(clearBtn, () => { if (clearBtn.disabled) return; [...active].forEach((id) => setPad(id, false)); stop(); });
+  tap(document.getElementById('mode-loop'), () => setMode(false));
+  tap(document.getElementById('mode-shot'), () => setMode(true));
   tap(document.getElementById('slower'), () => setBpm(bpm - 4));
   tap(document.getElementById('faster'), () => setBpm(bpm + 4));
 

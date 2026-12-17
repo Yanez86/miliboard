@@ -11,7 +11,8 @@ Soundboard PWA per telefono: quattro risate da sit-com, applausi e "Uooo".
 ## Loop station
 
 `loop.html` (si apre dal tasto in alto a destra) ha dodici pulsanti colorati: ognuno accende
-un giro techno di due battute, tutti a tempo fra loro, con velocità regolabile. I suoni sono
+un giro techno di due battute, tutti a tempo fra loro, con velocità regolabile. Con il selettore
+in basso su "Colpo" ogni tocco suona invece una volta sola. I suoni sono
 sintetizzati dal telefono con Web Audio, quindi non ci sono file audio da scaricare.
 
 ## Suoni
