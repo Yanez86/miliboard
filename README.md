@@ -8,6 +8,12 @@ Soundboard PWA per telefono: quattro risate da sit-com, applausi e "Uooo".
 - Il bottone "Libidine" non ha un suono incluso: al primo tocco chiede un file audio dal
   telefono, che resta salvato solo su quel dispositivo. Tienilo premuto per cambiarlo.
 
+## Loop station
+
+`loop.html` (si apre dal tasto in alto a destra) ha dodici pulsanti colorati: ognuno accende
+un giro techno di due battute, tutti a tempo fra loro, con velocità regolabile. I suoni sono
+sintetizzati dal telefono con Web Audio, quindi non ci sono file audio da scaricare.
+
 ## Suoni
 
 I file in `sounds/` sono registrazioni vere di pubblico, tutte in pubblico dominio (CC0):

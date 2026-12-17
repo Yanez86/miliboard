@@ -1,8 +1,9 @@
 // Aumenta la versione a ogni modifica di file o suoni: forza l'aggiornamento della cache.
-const CACHE = 'miliboard-v5';
+const CACHE = 'miliboard-v6';
 const FILES = [
   './',
   'index.html',
+  'loop.html',
   'manifest.webmanifest',
   'icons/logo.svg',
   'icons/icon-192.png',

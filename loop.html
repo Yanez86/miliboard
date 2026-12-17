@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Loop station · Miliboard</title>
+<meta name="description" content="Dodici pulsanti colorati con loop techno per comporre minicanzoni.">
+<meta name="theme-color" content="#F3F5F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1114" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Miliboard">
+<style>
+  /* Stessi token grafici di Mealler: tema chiaro e scuro, accento verde acqua. */
+  :root {
+    color-scheme: light;
+    --bg: #f3f5f7;
+    --surface: #ffffff;
+    --surface-2: #e3e8ed;
+    --border: #dce1e6;
+    --text: #14181d;
+    --text-2: #4a5361;
+    --accent: #0f766e;
+    --on-accent: #ffffff;
+    --accent-soft: #e0f2ef;
+    --accent-ink: #0b5c55;
+    --danger: #b42318;
+    --radius: 20px;
+    --tint: 16%;
+    --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --status-clear: calc(env(safe-area-inset-top) + min(30px, env(safe-area-inset-top)));
+  }
+  @supports (-webkit-touch-callout: none) {
+    @media (display-mode: standalone) {
+      :root { --status-clear: max(36px, calc(env(safe-area-inset-top) + min(30px, env(safe-area-inset-top)))); }
+    }
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #0e1114;
+      --surface: #181c21;
+      --surface-2: #2a3038;
+      --border: #2c333b;
+      --text: #eceff3;
+      --text-2: #a9b1bc;
+      --accent: #2dd4bf;
+      --on-accent: #042f2b;
+      --accent-soft: #143a35;
+      --accent-ink: #8bebdd;
+      --danger: #f97066;
+      --tint: 26%;
+    }
+  }
+
+  *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; height: 100%; }
+  body {
+    margin: 0; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: var(--font); font-size: 16px; line-height: 1.4;
+    overscroll-behavior: none; user-select: none; -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  h1, h2, p { margin: 0; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .page {
+    max-width: 560px; height: 100%; margin: 0 auto;
+    display: flex; flex-direction: column;
+    padding: 0 max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  }
+  .topbar { display: flex; align-items: center; gap: 4px; padding: max(16px, var(--status-clear)) 0 12px; }
+  .home { flex: none; width: 48px; height: 48px; margin-left: -4px; border-radius: 14px; display: flex; align-items: center; justify-content: center; color: var(--text); }
+  .titles { flex: 1; min-width: 0; padding-left: 4px; }
+  .titles h1 { font-size: 26px; line-height: 32px; font-weight: 700; }
+  .titles p { font-size: 15px; line-height: 20px; }
+  .muted { color: var(--text-2); }
+
+  /* Comandi: avvio, battute, velocità */
+  .transport {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 10px 12px; margin-bottom: 12px;
+  }
+  .icon-btn {
+    flex: none; width: 48px; height: 48px; padding: 0; border: none; border-radius: 24px;
+    background: var(--surface-2); color: var(--text); font: inherit;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .icon-btn svg { width: 22px; height: 22px; }
+  .icon-btn.primary { background: var(--accent); color: var(--on-accent); }
+  .icon-btn.small { width: 40px; height: 40px; border-radius: 20px; }
+  #play .stop, #play.on .play { display: none; }
+  #play.on .stop { display: block; }
+  .beats { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
+  .beats i { height: 10px; border-radius: 5px; background: var(--surface-2); }
+  .beats i:nth-child(4n + 1) { height: 16px; align-self: center; }
+  .beats i.now { background: var(--accent); }
+  .tempo { display: flex; align-items: center; gap: 2px; }
+  .tempo output { min-width: 52px; text-align: center; line-height: 1.1; font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .tempo output small { display: block; font-size: 11px; font-weight: 500; color: var(--text-2); }
+
+  main { flex: 1; min-height: 0; display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; }
+  .pad {
+    position: relative; min-height: 0; padding: 8px 6px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    border-radius: var(--radius); cursor: pointer; font: inherit; text-align: center;
+    color: var(--text);
+    background: color-mix(in srgb, var(--c) 20%, var(--surface));
+    border: 2px solid color-mix(in srgb, var(--c) 55%, var(--surface));
+    transition: transform 100ms, background-color 120ms, box-shadow 120ms;
+  }
+  .pad::before { /* la "spia" del pulsante */
+    content: ''; width: 10px; height: 10px; border-radius: 5px; margin-bottom: 6px;
+    background: color-mix(in srgb, var(--c) 60%, var(--surface));
+  }
+  .pad:active { transform: scale(0.96); }
+  .pad .name { max-width: 100%; font-size: 16px; line-height: 20px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+  .pad .kind { font-size: 12px; line-height: 16px; color: var(--text-2); }
+  .pad.on {
+    background: var(--c); border-color: var(--c); color: #14181d;
+    box-shadow: 0 0 22px color-mix(in srgb, var(--c) 55%, transparent);
+  }
+  .pad.on::before { background: #14181d; }
+  .pad.on .kind { color: rgba(20, 24, 29, 0.72); }
+
+  .foot { display: flex; align-items: center; gap: 12px; padding-top: 12px; }
+  .foot p { flex: 1; min-width: 0; font-size: 14px; }
+  .btn {
+    min-height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid var(--text-2);
+    background: var(--surface); color: var(--text); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+  }
+  .btn:disabled { opacity: 0.5; cursor: default; }
+
+  @media (orientation: landscape) and (max-height: 520px) {
+    .page { max-width: none; }
+    .topbar { padding-bottom: 6px; }
+    .titles p, .foot p { display: none; }
+    main { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .foot { padding-top: 8px; justify-content: flex-end; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <a class="home" href="./" aria-label="Torna alla soundboard">
+      <svg width="40" height="40" viewBox="0 0 120 120" aria-hidden="true">
+      <g transform="rotate(-12 50 54)">
+        <rect x="14" y="20" width="72" height="72" rx="12" fill="#FFFFFF"/>
+        <path d="M14 32a12 12 0 0 1 12-12h48a12 12 0 0 1 12 12v8H14z" fill="#0F766E"/>
+        <rect x="23" y="49" width="15" height="15" rx="4" fill="#0F766E"/>
+        <rect x="42.500" y="49" width="15" height="15" rx="4" fill="#CDE8E3"/>
+        <rect x="62" y="49" width="15" height="15" rx="4" fill="#CDE8E3"/>
+        <rect x="23" y="69" width="15" height="15" rx="4" fill="#CDE8E3"/>
+        <rect x="42.500" y="69" width="15" height="15" rx="4" fill="#CDE8E3"/>
+        <line x1="14" y1="40" x2="86" y2="40" stroke="#14181D" stroke-width="4"/>
+        <rect x="14" y="20" width="72" height="72" rx="12" fill="none" stroke="#14181D" stroke-width="4"/>
+      </g>
+      <g transform="translate(76 84) rotate(-14)" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M-24 -9H-11L6 -23V23L-11 9H-24Z" fill="#14181D" stroke="#14181D" stroke-width="9"/>
+        <path d="M-24 -9H-11L6 -23V23L-11 9H-24Z" fill="#E07A2E" stroke="#14181D" stroke-width="4"/>
+        <path d="M-11 -9V9" stroke="#14181D" stroke-width="4"/>
+        <path d="M-19 -4H-15" stroke="#F5A65B" stroke-width="3"/>
+        <path d="M17 -10C22 -4 22 4 17 10" fill="none" stroke="currentColor" stroke-width="5"/>
+        <path d="M26 -18C35 -7 35 7 26 18" fill="none" stroke="currentColor" stroke-width="5"/>
+      </g>
+      </svg>
+    </a>
+    <div class="titles">
+      <h1>Loop station</h1>
+      <p class="muted">Accendi i pulsanti e componi</p>
+    </div>
+  </header>
+
+  <section class="transport" aria-label="Comandi">
+    <button class="icon-btn primary" id="play" type="button" aria-label="Avvia">
+      <svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5V18.5L19 12Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+      <svg class="stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/></svg>
+    </button>
+    <div class="beats" id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="tempo">
+      <button class="icon-btn small" id="slower" type="button" aria-label="Più lento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12H18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>
+      <output id="bpm" aria-live="polite">128<small>BPM</small></output>
+      <button class="icon-btn small" id="faster" type="button" aria-label="Più veloce"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6V18M6 12H18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>
+    </div>
+  </section>
+
+  <main>
+    <button class="pad" type="button" data-id="kick" aria-pressed="false" style="--c: #FF5C5C"><span class="name">Cassa</span><span class="kind">Batteria</span></button>
+    <button class="pad" type="button" data-id="clap" aria-pressed="false" style="--c: #FF8F3F"><span class="name">Clap</span><span class="kind">Batteria</span></button>
+    <button class="pad" type="button" data-id="ohat" aria-pressed="false" style="--c: #FFC83D"><span class="name">Piatti</span><span class="kind">Batteria</span></button>
+    <button class="pad" type="button" data-id="hats" aria-pressed="false" style="--c: #D7E84A"><span class="name">Hi-hat</span><span class="kind">Batteria</span></button>
+    <button class="pad" type="button" data-id="perc" aria-pressed="false" style="--c: #7EDC5E"><span class="name">Percussioni</span><span class="kind">Batteria</span></button>
+    <button class="pad" type="button" data-id="bass" aria-pressed="false" style="--c: #3FD6A0"><span class="name">Basso</span><span class="kind">Basso</span></button>
+    <button class="pad" type="button" data-id="acid" aria-pressed="false" style="--c: #35D0D8"><span class="name">Acid</span><span class="kind">Basso</span></button>
+    <button class="pad" type="button" data-id="stab" aria-pressed="false" style="--c: #4DA8FF"><span class="name">Stab</span><span class="kind">Synth</span></button>
+    <button class="pad" type="button" data-id="arp" aria-pressed="false" style="--c: #7C8CFF"><span class="name">Arpeggio</span><span class="kind">Synth</span></button>
+    <button class="pad" type="button" data-id="lead" aria-pressed="false" style="--c: #A97BFF"><span class="name">Melodia</span><span class="kind">Synth</span></button>
+    <button class="pad" type="button" data-id="pad" aria-pressed="false" style="--c: #E06BEA"><span class="name">Tappeto</span><span class="kind">Synth</span></button>
+    <button class="pad" type="button" data-id="riser" aria-pressed="false" style="--c: #FF6FA8"><span class="name">Salita</span><span class="kind">Effetto</span></button>
+  </main>
+
+  <div class="foot">
+    <p class="muted">Ogni pulsante è un giro che resta a tempo con gli altri.</p>
+    <button class="btn" id="clear" type="button" disabled>Spegni tutto</button>
+  </div>
+</div>
+<script>
+// Motore sonoro: tutti i suoni sono sintetizzati al momento, senza file audio.
+// Un giro dura 2 battute (32 sedicesimi), in La minore.
+function createEngine(ctx) {
+  const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
+  const node = (make, set) => { const n = make(); set && set(n); return n; };
+
+  const limiter = node(() => ctx.createDynamicsCompressor(), (c) => {
+    c.threshold.value = -9; c.knee.value = 6; c.ratio.value = 8; c.attack.value = 0.003; c.release.value = 0.12;
+  });
+  const master = node(() => ctx.createGain(), (g) => { g.gain.value = 0.7; });
+  master.connect(limiter).connect(ctx.destination);
+  const drums = ctx.createGain(); drums.connect(master);
+  const music = ctx.createGain(); music.connect(master); // si abbassa a ogni colpo di cassa ("pompa")
+
+  // Eco a tempo per synth e arpeggio
+  const echo = ctx.createGain();
+  const delay = ctx.createDelay(1);
+  const echoTone = node(() => ctx.createBiquadFilter(), (f) => { f.type = 'lowpass'; f.frequency.value = 2600; });
+  const feedback = node(() => ctx.createGain(), (g) => { g.gain.value = 0.38; });
+  echo.connect(delay); delay.connect(echoTone); echoTone.connect(feedback); feedback.connect(delay); echoTone.connect(music);
+
+  const noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+
+  // Inviluppo: sale subito (o in `attack`), poi cala in `decay` secondi
+  function env(t, peak, decay, attack = 0.002) {
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
+    return g;
+  }
+  function osc(type, freq, t, dur, detune = 0) {
+    const o = ctx.createOscillator();
+    o.type = type; o.frequency.setValueAtTime(freq, t); o.detune.value = detune;
+    o.start(t); o.stop(t + dur + 0.05);
+    return o;
+  }
+  function hiss(t, dur) {
+    const s = ctx.createBufferSource();
+    s.buffer = noise; s.loop = true;
+    s.start(t, Math.random()); s.stop(t + dur + 0.05);
+    return s;
+  }
+  function filter(type, freq, q = 1) {
+    const f = ctx.createBiquadFilter();
+    f.type = type; f.frequency.value = freq; f.Q.value = q;
+    return f;
+  }
+
+  function kick(t) {
+    const o = osc('sine', 160, t, 0.4);
+    o.frequency.exponentialRampToValueAtTime(48, t + 0.11);
+    o.connect(env(t, 1.0, 0.36)).connect(drums);
+    const click = osc('triangle', 1400, t, 0.03);
+    click.connect(env(t, 0.25, 0.02)).connect(drums);
+  }
+  function hat(t, level, decay) {
+    hiss(t, decay).connect(filter('highpass', 7500)).connect(env(t, level, decay)).connect(drums);
+  }
+  function clap(t, level = 0.9) {
+    const band = filter('bandpass', 1500, 1.2);
+    for (const d of [0, 0.011, 0.023]) hiss(t + d, 0.02).connect(env(t + d, level, 0.018)).connect(band);
+    hiss(t + 0.03, 0.22).connect(env(t + 0.03, level * 0.8, 0.2)).connect(band);
+    band.connect(drums);
+  }
+  function tom(t, freq, level) {
+    const o = osc('sine', freq * 1.6, t, 0.2);
+    o.frequency.exponentialRampToValueAtTime(freq, t + 0.06);
+    o.connect(env(t, level, 0.16)).connect(drums);
+  }
+  function rim(t, level) {
+    osc('square', 1750, t, 0.04).connect(filter('bandpass', 1750, 4)).connect(env(t, level, 0.035)).connect(drums);
+  }
+  function bass(t, midi, dur, level) {
+    const f = filter('lowpass', 180, 2);
+    f.frequency.setValueAtTime(900, t);
+    f.frequency.exponentialRampToValueAtTime(180, t + dur);
+    const g = env(t, level, dur, 0.004);
+    osc('sawtooth', hz(midi), t, dur).connect(f);
+    osc('square', hz(midi + 12), t, dur).connect(node(() => ctx.createGain(), (x) => { x.gain.value = 0.35; })).connect(f);
+    f.connect(g).connect(music);
+    osc('sine', hz(midi), t, dur).connect(env(t, level * 0.9, dur, 0.004)).connect(music);
+  }
+  function acid(t, midi, dur, accent, cutoff) {
+    const f = filter('lowpass', cutoff, 14);
+    f.frequency.setValueAtTime(cutoff + (accent ? 3200 : 1500), t);
+    f.frequency.exponentialRampToValueAtTime(cutoff, t + (accent ? 0.2 : 0.11));
+    osc('sawtooth', hz(midi), t, dur).connect(f).connect(env(t, accent ? 0.34 : 0.24, dur, 0.003)).connect(music);
+  }
+  function stab(t, chord) {
+    const f = filter('lowpass', 500, 3);
+    f.frequency.setValueAtTime(4200, t);
+    f.frequency.exponentialRampToValueAtTime(500, t + 0.2);
+    const g = env(t, 0.105, 0.22, 0.003);
+    for (const m of chord) for (const d of [-9, 9]) osc('sawtooth', hz(m), t, 0.25, d).connect(f);
+    f.connect(g); g.connect(music); g.connect(echo);
+  }
+  function pluck(t, midi) {
+    const f = filter('lowpass', 3000, 2);
+    f.frequency.setValueAtTime(5000, t);
+    f.frequency.exponentialRampToValueAtTime(900, t + 0.1);
+    const g = env(t, 0.13, 0.12, 0.002);
+    osc('square', hz(midi), t, 0.15).connect(f).connect(g);
+    g.connect(music); g.connect(node(() => ctx.createGain(), (x) => { x.gain.value = 0.6; x.connect(echo); }));
+  }
+  function lead(t, midi, dur) {
+    const f = filter('lowpass', 2600, 2);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.085, t + 0.015);
+    g.gain.setValueAtTime(0.085, t + dur * 0.8);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    for (const d of [-7, 7]) osc('sawtooth', hz(midi), t, dur, d).connect(f);
+    osc('square', hz(midi - 12), t, dur).connect(node(() => ctx.createGain(), (x) => { x.gain.value = 0.3; })).connect(f);
+    f.connect(g); g.connect(music);
+    g.connect(node(() => ctx.createGain(), (x) => { x.gain.value = 0.45; x.connect(echo); }));
+  }
+  function carpet(t, chord, dur) {
+    const f = filter('lowpass', 700, 1);
+    f.frequency.setValueAtTime(500, t);
+    f.frequency.linearRampToValueAtTime(1400, t + dur * 0.6);
+    f.frequency.linearRampToValueAtTime(600, t + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.05, t + dur * 0.25);
+    g.gain.setValueAtTime(0.05, t + dur * 0.85);
+    g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.04);
+    for (const m of chord) for (const d of [-11, 11]) osc('sawtooth', hz(m), t, dur, d).connect(f);
+    f.connect(g).connect(music);
+  }
+  function riser(t, dur) {
+    const f = filter('bandpass', 300, 2.5);
+    f.frequency.setValueAtTime(300, t);
+    f.frequency.exponentialRampToValueAtTime(9000, t + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.4, t + dur * 0.97);
+    g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    hiss(t, dur).connect(f).connect(g).connect(music);
+  }
+  function crash(t) {
+    hiss(t, 1.4).connect(filter('highpass', 5000)).connect(env(t, 0.3, 1.3)).connect(drums);
+  }
+
+  // Gli spartiti: s = sedicesimo nel giro (0-31), bar = battuta (0 o 1)
+  const AM = [57, 60, 64], F = [53, 57, 60];
+  const ACID = [45, 45, 57, 45, 48, 45, 43, 45, 45, 52, 45, 57, 43, 45, 48, 50];
+  const ACID_GATE = '1011101110111011', ACID_ACCENT = '0010100000010010';
+  const PERC = 'r..t..r..t.r..t.';
+  const ARP = [[69, 72, 76, 81, 76, 72], [65, 69, 72, 77, 72, 69]];
+  const MELODY = { 0: [76, 3], 3: [74, 3], 6: [72, 2], 8: [69, 4], 12: [72, 2], 14: [74, 2],
+                   16: [72, 3], 19: [69, 3], 22: [67, 2], 24: [69, 5], 30: [71, 2] };
+  const parts = {
+    kick(s, t) {
+      if (s % 4) return false;
+      kick(t);
+      music.gain.cancelScheduledValues(t);
+      music.gain.setValueAtTime(0.4, t);
+      music.gain.linearRampToValueAtTime(1, t + 0.22);
+      return true;
+    },
+    clap(s, t) {
+      if (s % 8 === 4) { clap(t); return true; }
+      if (s === 31) { clap(t, 0.45); return true; }
+      return false;
+    },
+    ohat(s, t) { if (s % 4 !== 2) return false; hat(t, 0.3, 0.22); return true; },
+    hats(s, t) { hat(t, [0.2, 0.09, 0.15, 0.09][s % 4], 0.04); return s % 2 === 0; },
+    perc(s, t) {
+      const p = PERC[s % 16];
+      if (p === 't') tom(t, s % 16 === 9 ? 150 : 200, 0.5); else if (p === 'r') rim(t, 0.35); else return false;
+      return true;
+    },
+    bass(s, t, step, bar) {
+      if (s % 4 === 0) return false;
+      bass(t, bar ? 29 : 33, step * 0.9, s % 4 === 2 ? 0.34 : 0.26);
+      return true;
+    },
+    acid(s, t, step) {
+      const i = s % 16;
+      if (ACID_GATE[i] === '0') return false;
+      // il filtro si apre e si richiude lungo il giro
+      acid(t, ACID[i], step * 0.95, ACID_ACCENT[i] === '1', 350 + 500 * (0.5 - 0.5 * Math.cos(Math.PI * s / 16)));
+      return true;
+    },
+    stab(s, t, step, bar) {
+      if (![3, 6, 11].includes(s % 16)) return false;
+      stab(t, bar ? F : AM);
+      return true;
+    },
+    arp(s, t, step, bar) {
+      if (s % 16 === 15) return false;
+      pluck(t, ARP[bar][(s % 16) % 6]);
+      return s % 2 === 0;
+    },
+    lead(s, t, step) {
+      const n = MELODY[s];
+      if (!n) return false;
+      lead(t, n[0], step * n[1] * 0.95);
+      return true;
+    },
+    pad(s, t, step, bar) {
+      if (s % 16) return false;
+      carpet(t, bar ? [53, 57, 60, 64] : [57, 60, 64, 67], step * 16);
+      return true;
+    },
+    riser(s, t, step) {
+      if (s === 16) { riser(t, step * 16); return true; }
+      if (s === 0) { crash(t); return true; }
+      return false;
+    },
+  };
+
+  return {
+    ids: Object.keys(parts),
+    setTempo(step) { delay.delayTime.value = step * 3; },
+    // Suona il sedicesimo `s` all'istante `t` per i pulsanti accesi; dice quali hanno suonato
+    playStep(s, t, step, active) {
+      const hit = [];
+      for (const id of active) if (parts[id](s, t, step, s < 16 ? 0 : 1)) hit.push(id);
+      return hit;
+    },
+  };
+}
+
+(() => {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ctx = new AC({ latencyHint: 'interactive' });
+  const engine = createEngine(ctx);
+  const pads = new Map([...document.querySelectorAll('.pad')].map((b) => [b.dataset.id, b]));
+  const beats = [...document.querySelectorAll('#beats i')];
+  const playBtn = document.getElementById('play');
+  const clearBtn = document.getElementById('clear');
+  const bpmOut = document.getElementById('bpm');
+  const active = new Set();
+  const shown = []; // passi già programmati, da mostrare a video quando suonano
+  let bpm = 128, playing = false, step = 0, nextTime = 0, timer = 0;
+  const stepDur = () => 60 / bpm / 4;
+
+  function schedule() {
+    while (nextTime < ctx.currentTime + 0.12) {
+      const hit = engine.playStep(step, nextTime, stepDur(), active);
+      shown.push({ step, time: nextTime, hit });
+      nextTime += stepDur();
+      step = (step + 1) % 32;
+    }
+  }
+  function draw() {
+    if (!playing) return;
+    while (shown.length && shown[0].time <= ctx.currentTime) {
+      const s = shown.shift();
+      if (s.step % 4 === 0) beats.forEach((b, i) => b.classList.toggle('now', i === s.step / 4));
+      for (const id of s.hit) {
+        pads.get(id).animate([{ filter: 'brightness(1.45)', transform: 'scale(1.04)' }, { filter: 'none', transform: 'none' }], { duration: 150 });
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+  async function start() {
+    if (playing) return;
+    if (ctx.state !== 'running') await ctx.resume();
+    playing = true; step = 0; shown.length = 0;
+    engine.setTempo(stepDur());
+    nextTime = ctx.currentTime + 0.06;
+    schedule();
+    timer = setInterval(schedule, 25);
+    playBtn.classList.add('on'); playBtn.setAttribute('aria-label', 'Ferma');
+    requestAnimationFrame(draw);
+  }
+  function stop() {
+    playing = false;
+    clearInterval(timer);
+    playBtn.classList.remove('on'); playBtn.setAttribute('aria-label', 'Avvia');
+    beats.forEach((b) => b.classList.remove('now'));
+  }
+  function setPad(id, on) {
+    if (on) active.add(id); else active.delete(id);
+    pads.get(id).classList.toggle('on', on);
+    pads.get(id).setAttribute('aria-pressed', String(on));
+    clearBtn.disabled = active.size === 0;
+  }
+  function setBpm(v) {
+    bpm = Math.min(160, Math.max(90, v));
+    bpmOut.firstChild.textContent = bpm;
+    engine.setTempo(stepDur());
+  }
+
+  const tap = (el, fn) => {
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); fn(); });
+    el.addEventListener('click', (e) => { if (e.detail === 0) fn(); }); // tastiera
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+  };
+  pads.forEach((btn, id) => tap(btn, () => {
+    setPad(id, !active.has(id));
+    if (active.size && !playing) start(); // il primo pulsante fa partire il tempo
+  }));
+  tap(playBtn, () => { if (playing) stop(); else start(); });
+  tap(clearBtn, () => { if (clearBtn.disabled) return; [...active].forEach((id) => setPad(id, false)); stop(); });
+  tap(document.getElementById('slower'), () => setBpm(bpm - 4));
+  tap(document.getElementById('faster'), () => setBpm(bpm + 4));
+
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
